@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stroop Test 반응속도 게임</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(-45deg, #dbeafe, #e0e7ff, #fef9c3, #fbcfe8);
+      background-size: 400% 400%;
+      animation: gradientMove 15s ease infinite;
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    h1 {
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      color: #333;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    #colorText {
+      font-size: 3rem;
+      font-weight: bold;
+      color: white;
+      background-color: black;
+      padding: 20px 60px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .button-container {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+    button {
+      padding: 12px 25px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.3s;
+    }
+    button:hover {
+      transform: scale(1.05);
+    }
+    #redBtn { background-color: #ef4444; color: white; }
+    #greenBtn { background-color: #22c55e; color: white; }
+    #blueBtn { background-color: #3b82f6; color: white; }
+    #startBtn {
+      background-color: black;
+      color: white;
+      padding: 15px 35px;
+      font-size: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+    #message {
+      font-size: 1.3rem;
+      margin-top: 20px;
+      color: #333;
+      text-align: center;
+    }
+    #highScore {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 1rem;
+      color: #333;
+      background: rgba(255,255,255,0.6);
+      padding: 6px 12px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <div id="highScore">🏆 최고기록: 0점</div>
+  <h1 id="title">게임시작 버튼을 누르세요</h1>
+  <div id="colorText" style="display:none;">색 테스트</div>
+  <div class="button-container" id="buttons" style="display:none;">
+    <button id="redBtn">빨강</button>
+    <button id="greenBtn">초록</button>
+    <button id="blueBtn">파랑</button>
+  </div>
+  <button id="startBtn">게임 시작</button>
+  <div id="message"></div>
+
+  <script>
+    const colors = ["빨강", "초록", "파랑"];
+    const colorCodes = { 빨강: "#ef4444", 초록: "#22c55e", 파랑: "#3b82f6" };
+    let score = 0;
+    let round = 0;
+    let highScore = localStorage.getItem("highScore") || 0;
+    let currentAnswer = "";
+    let timer;
+    let timeLimit = 5000;
+    const startBtn = document.getElementById("startBtn");
+    const colorText = document.getElementById("colorText");
+    const buttons = document.getElementById("buttons");
+    const message = document.getElementById("message");
+    const title = document.getElementById("title");
+    const highScoreDisplay = document.getElementById("highScore");
+    highScoreDisplay.textContent = `🏆 최고기록: ${highScore}점`;
+    function getDifficultyTime(round) {
+      if (round <= 5) return 5000;
+      if (round <= 15) return 4000;
+      return 3000;
+    }
+    function nextRound() {
+      round++;
+      if (round === 6 || round === 16 || round % 10 === 0) {
+        message.textContent = "🔥 난이도 업!";
+        setTimeout(() => { message.textContent = ""; }, 1200);
+      }
+      timeLimit = getDifficultyTime(round);
+      const word = colors[Math.floor(Math.random() * colors.length)];
+      const color = colorCodes[colors[Math.floor(Math.random() * colors.length)]];
+      currentAnswer = word;
+      colorText.textContent = word;
+      colorText.style.color = color;
+      clearTimeout(timer);
+      timer = setTimeout(() => { endGame("⏰ 타임아웃! 게임 오버!"); }, timeLimit);
+    }
+    function endGame(reason) {
+      clearTimeout(timer);
+      colorText.style.display = "none";
+      buttons.style.display = "none";
+      startBtn.style.display = "inline-block";
+      title.textContent = "다시 시작하려면 버튼을 누르세요";
+      message.textContent = `${reason} | 점수: ${score}점`;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("highScore", highScore);
+      }
+      highScoreDisplay.textContent = `🏆 최고기록: ${highScore}점`;
+      score = 0;
+      round = 0;
+    }
+    function startGame() {
+      title.textContent = "";
+      colorText.style.display = "block";
+      buttons.style.display = "flex";
+      startBtn.style.display = "none";
+      message.textContent = "";
+      score = 0;
+      round = 0;
+      nextRound();
+    }
+    function handleAnswer(color) {
+      if (color === currentAnswer) {
+        clearTimeout(timer);
+        score++;
+        nextRound();
+      } else {
+        endGame("❌ 틀렸습니다! 게임 오버!");
+      }
+    }
+    document.getElementById("redBtn").onclick = () => handleAnswer("빨강");
+    document.getElementById("greenBtn").onclick = () => handleAnswer("초록");
+    document.getElementById("blueBtn").onclick = () => handleAnswer("파랑");
+    startBtn.onclick = startGame;
+  </script>
+</body>
+</html>
